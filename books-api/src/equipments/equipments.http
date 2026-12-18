@@ -1,0 +1,101 @@
+@host = http://localhost:3000/v1
+
+### 1. ดูรายการอุปกรณ์ทั้งหมด (ค่าเริ่มต้น page=1, limit=10)
+GET {{host}}/equipments
+
+### 2. ดูรายการแบบกรอง category + pagination
+GET {{host}}/equipments?category=camera&page=1&limit=5
+
+### 3. ค้นหาอุปกรณ์ด้วยคำค้น q
+GET {{host}}/equipments/search?q=canon
+
+### 4. ดูรายการอุปกรณ์เดียว (200)
+GET {{host}}/equipments/1
+
+### 5. เพิ่มอุปกรณ์สำเร็จ (201)
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "Sony A7C II",
+  "type": "camera",
+  "status": "available",
+  "pricePerDay": 900,
+  "year": 2568
+}
+
+### 6. ป้องกัน Mass Assignment: แอบส่ง id เข้ามาทาง POST (id ถูกตัดทิ้ง และได้ id ใหม่)
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "id": 1,
+  "name": "Projector Backup",
+  "type": "projector",
+  "status": "repair",
+  "pricePerDay": 0,
+  "year": 2567
+}
+
+### 7. แก้ไขข้อมูลอุปกรณ์สำเร็จ (200)
+PATCH {{host}}/equipments/1
+Content-Type: application/json
+
+{
+  "pricePerDay": 550
+}
+
+### 8. ลบอุปกรณ์ (204)
+DELETE {{host}}/equipments/2
+
+### --- กรณีส่งข้อมูลผิดพลาด (อย่างน้อย 6 กรณีที่แตกต่างกัน) ---
+
+### Error 1: Query page=0 และ limit=100 (400 พร้อม errors)
+GET {{host}}/equipments?page=0&limit=100
+
+### Error 2: Query category นอกรายการที่กำหนด (400 พร้อม errors)
+GET {{host}}/equipments?category=unknown
+
+### Error 3: Search ไม่ส่ง q หรือส่ง q เป็นช่องว่าง (400 พร้อม errors)
+GET {{host}}/equipments/search?q=   
+
+### Error 4: GET /:id ด้วยข้อความที่ไม่ใช่ตัวเลข - ParseIntPipe (400 มาตรฐาน NestJS)
+GET {{host}}/equipments/abc
+
+### Error 5: POST ข้อมูลผิดขอบเขต (name ว่าง, pricePerDay เกิน 5000, year นอกช่วง 2550-2569) (400)
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "   ",
+  "type": "laptop",
+  "status": "available",
+  "pricePerDay": 6000,
+  "year": 2540
+}
+
+### Error 6: POST ผิดกฎข้ามเขตข้อมูล status='repair' แต่ pricePerDay ไม่ใช่ 0 (400)
+POST {{host}}/equipments
+Content-Type: application/json
+
+{
+  "name": "กล้องซ่อม",
+  "type": "camera",
+  "status": "repair",
+  "pricePerDay": 300,
+  "year": 2567
+}
+
+### Error 7: PATCH ด้วย Body ว่าง {} (400)
+PATCH {{host}}/equipments/1
+Content-Type: application/json
+
+{}
+
+### Error 8: PATCH แอบส่ง id เข้ามา (400 แบบ .strict())
+PATCH {{host}}/equipments/1
+Content-Type: application/json
+
+{
+  "id": 99
+}
